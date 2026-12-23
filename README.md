@@ -4,16 +4,16 @@ Windows 中文鼠标连点软件，使用 C# / .NET 10 / Windows Forms。支持 
 
 ## 下载
 
-当前版本为 **v1.5.1**。[GitHub Release](https://github.com/HQY-DEBUG/mouse_click/releases/tag/v1.5.1)
+当前版本为 **v1.5.2**。[GitHub Release](https://github.com/HQY-DEBUG/mouse_click/releases/tag/v1.5.2)
 
 | 发行文件 | 用途 |
 | --- | --- |
-| [YuyuMouseClick-v1.5.1-win-x64-setup.exe](https://github.com/HQY-DEBUG/mouse_click/releases/download/v1.5.1/YuyuMouseClick-v1.5.1-win-x64-setup.exe) | 安装版，提供开始菜单入口、可选桌面快捷方式及 Windows 卸载入口 |
-| [YuyuMouseClick-v1.5.1-win-x64-portable.zip](https://github.com/HQY-DEBUG/mouse_click/releases/download/v1.5.1/YuyuMouseClick-v1.5.1-win-x64-portable.zip) | 便携版，解压到可写目录后直接运行 |
-| [SHA256SUMS.txt](https://github.com/HQY-DEBUG/mouse_click/releases/download/v1.5.1/SHA256SUMS.txt) | 下载文件的 SHA-256 校验值 |
-| [release-manifest.json](https://github.com/HQY-DEBUG/mouse_click/releases/download/v1.5.1/release-manifest.json) | 版本、源码提交及发行产物信息 |
+| [YuyuMouseClick-v1.5.2-win-x64-setup.exe](https://github.com/HQY-DEBUG/mouse_click/releases/download/v1.5.2/YuyuMouseClick-v1.5.2-win-x64-setup.exe) | 安装版，提供开始菜单入口、可选桌面快捷方式及 Windows 卸载入口 |
+| [YuyuMouseClick-v1.5.2-win-x64-portable.zip](https://github.com/HQY-DEBUG/mouse_click/releases/download/v1.5.2/YuyuMouseClick-v1.5.2-win-x64-portable.zip) | 便携版，解压到可写目录后直接运行 |
+| [SHA256SUMS.txt](https://github.com/HQY-DEBUG/mouse_click/releases/download/v1.5.2/SHA256SUMS.txt) | 下载文件的 SHA-256 校验值 |
+| [release-manifest.json](https://github.com/HQY-DEBUG/mouse_click/releases/download/v1.5.2/release-manifest.json) | 版本、源码提交及发行产物信息 |
 
-发行包尚未数字签名。Windows 可能显示未知发布者或 SmartScreen 提示，请核对下载来源及校验值。[v1.5.1 发布说明](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.1/docs/releases/v1.5.1.md) · [版本记录](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.1/CHANGELOG.md)
+发行包尚未数字签名。Windows 可能显示未知发布者或 SmartScreen 提示，请核对下载来源及校验值。[v1.5.2 发布说明](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.2/docs/releases/v1.5.2.md) · [版本记录](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.2/CHANGELOG.md)
 
 主界面采用石墨深色与蓝紫高亮。左侧设置点击参数，右侧编辑坐标或查看屏幕示意图，底部显示本次运行结果。数值框右侧的上下箭头可逐步调节时间、轮数和坐标。
 
@@ -38,7 +38,7 @@ Windows 中文鼠标连点软件，使用 C# / .NET 10 / Windows Forms。支持 
 
 ## 使用
 
-安装版运行 `YuyuMouseClick-v1.5.1-win-x64-setup.exe`，按中文向导完成安装，再从开始菜单启动。默认仅安装到当前用户的 `%LOCALAPPDATA%\Programs\YuyuMouseClick`。
+安装版运行 `YuyuMouseClick-v1.5.2-win-x64-setup.exe`，按中文向导完成安装，再从开始菜单启动。默认仅安装到当前用户的 `%LOCALAPPDATA%\Programs\YuyuMouseClick`。
 
 两个版本的主程序启动时都默认请求管理员权限。若 Windows 显示用户账户控制提示，确认后即可启动。
 
@@ -64,6 +64,8 @@ Windows 中文鼠标连点软件，使用 C# / .NET 10 / Windows Forms。支持 
 单击按住 50 ms；双击由两次 50 ms 按住组成，中间释放 20 ms。**点击间隔仍是在一次动作完成后等待的时长**，不是相邻动作起点之间的总时间。例如设置 3 s，连续单击的起点间隔约为 3.05 s，双击约为 3.12 s，另有系统调度开销。停止可取消按住或等待，已按下的按钮会抬起，不补发额外单击。
 
 启停键和 Ctrl+F8 增加按键状态检测，并与原生热键消息去重；仍须成功注册相应快捷键，不绕过占用冲突。F7 取点继续使用原生热键。
+
+固定坐标和多点循环中，如果已点击过的坐标遇到前台或目标窗口拒绝权限查询（Windows 错误 5），连点器会显示“等待原窗口恢复”，每半秒重新检查。等待期间不点击、不计数，不设超时。原窗口和进程匹配并通过权限检查后继续，不补点。窗口已重建时，请按启停键或 Ctrl+F8 停止，重新确认坐标后启动。首次访问坐标、跟随鼠标、双击第二下遇阻或明确权限级别不符时仍会停止。
 
 启动失败时，程序会保留或恢复主窗口并显示具体原因；例如停止热键不可用、坐标不在当前屏幕内或设置无法保存。已经进入托盘时，也可按当前全局启停快捷键启动、停止或重新开始连点，无需先恢复窗口。
 
@@ -92,7 +94,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 powershell -ExecutionPolicy Bypass -File scripts/release.ps1 -IsccPath 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
 ```
 
-源码分为 `src/MouseClick.Core` 与 `src/MouseClick.App`，行为测试位于 `tests`，Windows 安装脚本位于 `packaging/windows`，产物统一放在被 Git 忽略的 `artifacts`。正式发行输出到 `artifacts/releases/v1.5.1/`。同版本输出目录已存在时，可用 `-OutputRoot` 指定其他输出根目录。发行成品可从上方 Release 入口下载。[发行维护指南](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.1/docs/releasing.md)
+源码分为 `src/MouseClick.Core` 与 `src/MouseClick.App`，行为测试位于 `tests`，Windows 安装脚本位于 `packaging/windows`，产物统一放在被 Git 忽略的 `artifacts`。正式发行输出到 `artifacts/releases/v1.5.2/`。同版本输出目录已存在时，可用 `-OutputRoot` 指定其他输出根目录。发行成品可从上方 Release 入口下载。[发行维护指南](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.2/docs/releasing.md)
 
 v1.4.0 记录了托盘状态、停止后弹出主窗口、F8 启停和管理员启动方式，v1.3.2 记录了四窗口点击和输入兼容性的测试结果。[v1.4.0 验证记录](https://github.com/HQY-DEBUG/mouse_click/blob/main/docs/releases/validation-v1.4.0.md) · [v1.3.2 验证记录](https://github.com/HQY-DEBUG/mouse_click/blob/main/docs/releases/validation-v1.3.2.md)
 
@@ -100,6 +102,6 @@ v1.4.0 记录了托盘状态、停止后弹出主窗口、F8 启停和管理员�
 
 ## 开发记录
 
-程序图标使用选定的蓝紫双色指针：[SVG Repo 原图（CC0）](https://www.svgrepo.com/svg/184232/clicker-mouse-clicker)。原始 SVG、许可和转换记录保存在 [assets/icons](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.1/assets/icons/SOURCE.md)。
+程序图标使用选定的蓝紫双色指针：[SVG Repo 原图（CC0）](https://www.svgrepo.com/svg/184232/clicker-mouse-clicker)。原始 SVG、许可和转换记录保存在 [assets/icons](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.2/assets/icons/SOURCE.md)。
 
-按小阶段验证、commit 并 push。详见 [设计](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.1/docs/superpowers/specs/2026-11-15-mouse-click-design.md)、[实现计划](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.1/docs/superpowers/plans/2026-11-15-mouse-click.md) 和 Git 提交历史。
+按小阶段验证、commit 并 push。详见 [设计](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.2/docs/superpowers/specs/2026-11-15-mouse-click-design.md)、[实现计划](https://github.com/HQY-DEBUG/mouse_click/blob/v1.5.2/docs/superpowers/plans/2026-11-15-mouse-click.md) 和 Git 提交历史。

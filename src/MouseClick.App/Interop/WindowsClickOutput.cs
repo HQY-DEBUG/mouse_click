@@ -1,11 +1,11 @@
 // 文件：WindowsClickOutput.cs
 // 描述：使用 Windows SendInput 输出完整鼠标动作，并校验物理屏幕坐标。
-// 版本：v1.2
-// 日期：2026/11/16
+// 版本：v1.3
+// 日期：2026/12/23
 // 历史：
+// v1.3 2026/12/23 接入可取消的原窗口等待，恢复时重新计算屏幕坐标。
 // v1.2 2026/11/16 支持按住及双击间隔取消，成功抬起后保留取消异常并禁止后续按下。
 // v1.1 2026/11/16 分开按下与抬起并保持五十毫秒，异常路径补发抬起并保留原始错误。
-// v1.0 2026/11/15 新增原生点击、虚拟桌面坐标转换和失败抬键补救。
 
 using System.ComponentModel;
 using System.Runtime.ExceptionServices;
@@ -17,6 +17,9 @@ namespace MouseClick.App.Interop;
 // 2026/11/15 新增：调用方须在创建窗口前启用 PerMonitorV2，使屏幕范围与坐标统一为物理像素。
 public sealed class WindowsClickOutput : IClickOutput
 {
+    // 2026/12/23 新增：由 MainForm 在启动时重置窗口身份，并读取等待状态。
+    internal InputAccessGuard AccessGuard { get; } = new();
+
     private const uint InputMouse = 0;
     private const uint MouseMove = 0x0001;
     private const uint MouseLeftDown = 0x0002;
@@ -69,8 +72,9 @@ public sealed class WindowsClickOutput : IClickOutput
         {
             // 2026/11/16 新增：取消优先于新按下，权限预检耗时期间发生取消也须在实际发送前再次检查。
             token.ThrowIfCancellationRequested();
-            // 2026/11/16 新增：每次按下前检查前台及目标权限，已按下后的抬起清理不得被预检阻断。
-            InputAccessGuard.EnsureCanSend(point);
+            // 2026/12/23 修改：等待期间不发送任何事件，恢复后按最新屏幕布局重新生成移动事件。
+            if (AccessGuard.BeforePress(point, click > 0, token))
+                press[0] = CreateMove(point!);
             bool releaseRequired = false;
             Exception? failure = null;
             try

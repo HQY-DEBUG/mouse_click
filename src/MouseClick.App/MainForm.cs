@@ -1,11 +1,11 @@
 // 文件：MainForm.cs
 // 描述：中文连点器主窗口、坐标列表及运行生命周期。
-// 版本：v1.14
-// 日期：2026/11/23
+// 版本：v1.15
+// 日期：2026/12/23
 // 历史：
+// v1.15 2026/12/23 在主窗口和托盘标明等待原窗口恢复的状态。
 // v1.14 2026/11/23 修复首次切换模式时坐标标签与上下移按钮的排列顺序。
 // v1.13 2026/11/23 从当前 Windows 用户的本地目录加载主窗口背景。
-// v1.12 2026/11/23 重排点击参数、位置编辑和运行区，接入蓝紫界面及屏幕位置预览。
 using MouseClick.App.Interop;
 using MouseClick.Core;
 
@@ -54,6 +54,9 @@ public sealed class MainForm : Form
     private readonly Panel _settingsPanel = Ui.Card();
     private readonly Panel _positionsPanel = Ui.Card();
     private readonly ClickEngine _engine;
+    // 2026/12/23 新增：轮询工作线程的权限等待消息，只在状态变化时更新界面。
+    private readonly InputAccessGuard? _accessGuard;
+    private string? _waiting;
     private readonly HotkeyWindow _hotkeys = new();
     private readonly SettingsStore _store;
     private readonly System.Windows.Forms.Timer _refresh = new() { Interval = 100 };
@@ -91,6 +94,8 @@ public sealed class MainForm : Form
     {
         _store = store;
         _engine = new ClickEngine(output);
+        // 2026/12/23 新增：仅原生鼠标输出执行窗口权限预检。
+        _accessGuard = (output as WindowsClickOutput)?.AccessGuard;
         _promptForClose = promptForClose;
         _enableTrayIcon = enableTrayIcon;
         // 2026/11/23 修改：每个窗体只加载一次两种图标，在托盘图标和原生窗口都释放后处置副本。
@@ -346,7 +351,17 @@ public sealed class MainForm : Form
         _hotkeys.ToggleRequested += async () => { if (_picker is null) await ToggleAsync(); };
         _hotkeys.StopRequested += () => { _picker?.Close(); StopRun(); };
         _hotkeys.CaptureRequested += CapturePoints;
-        _refresh.Tick += (_, _) => RefreshCounts();
+        // 2026/12/23 修改：复用计数刷新定时器，等待期间保持停止按钮和快捷键可用。
+        _refresh.Tick += (_, _) =>
+        {
+            RefreshCounts();
+            if (_cancellation is not { IsCancellationRequested: false }) return;
+            string? waiting = _accessGuard?.Waiting;
+            if (_waiting == waiting) return;
+            _waiting = waiting;
+            ShowStatus((waiting ?? "运行中") + $"。按 {_hotkeys.StopHotkeyText} 停止。");
+            UpdateTray();
+        };
         FormClosing += OnClosing;
     }
 
@@ -417,6 +432,8 @@ public sealed class MainForm : Form
             ShowStatus(ex.Message, true);
             return;
         }
+        // 2026/12/23 新增：每次启动独立识别目标，停止后不沿用先前的窗口。
+        _accessGuard?.Reset();
         _cancellation = new CancellationTokenSource();
         var token = _cancellation.Token;
         // 2026/11/23 新增：正常结束或用户停止时恢复窗口；系统关机可单独禁止本轮恢复。
@@ -458,6 +475,8 @@ public sealed class MainForm : Form
 
     private void SetRunning(bool running)
     {
+        // 2026/12/23 新增：停止时清除等待标记，保留实际结束原因。
+        _waiting = null;
         _settingsPanel.Enabled = _positionsPanel.Enabled = !running;
         _stop.Enabled = running;
         _start.Text = running ? "停止连点" : "开始连点 · " + _shortcut.Text;
@@ -677,9 +696,9 @@ public sealed class MainForm : Form
         Icon stateIcon = running ? _runningIcon : _idleIcon;
         if (Icon != stateIcon) Icon = stateIcon;
         if (_tray.Icon != stateIcon) _tray.Icon = stateIcon;
-        Text = _tray.Text = ProductTitle + (running ? " · 连点中" : " · 已停止");
-        // 2026/11/23 新增：标题栏中的文字状态与托盘状态同时更新。
-        _headerState.Text = running ? "●   正在连点" : "●   已停止";
+        // 2026/12/23 修改：等待期间区分任务仍在运行和实际发送点击两种状态。
+        Text = _tray.Text = ProductTitle + (_waiting is not null ? " · 等待原窗口恢复" : running ? " · 连点中" : " · 已停止");
+        _headerState.Text = _waiting is not null ? "●   等待窗口" : running ? "●   正在连点" : "●   已停止";
         _headerState.ForeColor = SystemInformation.HighContrast ? SystemColors.WindowText :
             running ? Color.FromArgb(144, 235, 199) : Color.FromArgb(204, 207, 238);
     }
